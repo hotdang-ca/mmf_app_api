@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  profile      Profile?
+  requests     Request[]
+  localMemberships LocalMembership[]
+  roles            Role[]
+  citizenship      Citizenship?
+  requestedDocuments RequestedDocument[]
+}
+
+model Profile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id])
+  firstName         String
+  lastName          String
+  citizenshipNumber String?
+  address           String?
+  city              String?
+  province          String?
+  postalCode        String?
+  phone             String?
+  altPhone          String?
+  updatedAt         DateTime @updatedAt
+}
+
+model Request {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  type      String      // CITIZENSHIP_CARD, LOCAL_MEMBERSHIP, DOCUMENT
+  status    String      @default("PENDING") // PENDING, APPROVED, DENIED
+  payload   String?     // JSON string for request details
+  result    String?     // JSON string for result details
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model Local {
+  id   String @id @default(uuid())
+  name String
+  memberships LocalMembership[]
+  roles       Role[]
+  documents   Document[]
+  requestedDocuments RequestedDocument[]
+}
+
+model DocumentDefinition {
+  id   String @id @default(uuid())
+  name String
+}
+
+model LocalMembership {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  localId   String
+  local     Local    @relation(fields: [localId], references: [id])
+  roleId    String?
+  role      Role?    @relation(fields: [roleId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id               String            @id @default(uuid())
+  userId           String
+  user             User              @relation(fields: [userId], references: [id])
+  localId          String
+  local            Local             @relation(fields: [localId], references: [id])
+  title            String
+  startDate        DateTime
+  endDate          DateTime?
+  localMemberships LocalMembership[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model Citizenship {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id])
+  citizenshipNumber String
+  photoUrl          String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Document {
+  id        String   @id @default(uuid())
+  localId   String
+  local     Local    @relation(fields: [localId], references: [id])
+  title     String
+  postDate  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  requestedDocuments RequestedDocument[]
+}
+
+model RequestedDocument {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  localId     String
+  local       Local    @relation(fields: [localId], references: [id])
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id])
+  documentUrl String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
